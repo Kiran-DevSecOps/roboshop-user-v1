@@ -22,5 +22,5 @@ jobs:
         run: aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 798701233543.dkr.ecr.us-east-1.amazonaws.com
       - run: docker build -t 798701233543.dkr.ecr.us-east-1.amazonaws.com/user .
         name: Docker Build
-      - run: docker push -t 798701233543.dkr.ecr.us-east-1.amazonaws.com/user
+      - run: docker push 798701233543.dkr.ecr.us-east-1.amazonaws.com/user
         name: Docker Push
