@@ -1,0 +1,79 @@
+
+name: User CI
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run a one-line script
+        run: echo npm test # we will not have echo command in real world, this is a test application
+
+  docker:
+    needs: test
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker Login
+        run: aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 798701233543.dkr.ecr.us-east-1.amazonaws.com
+      - run: docker build -t 798701233543.dkr.ecr.us-east-1.amazonaws.com/user .
+        name: Docker Build
+      - run: docker push 798701233543.dkr.ecr.us-east-1.amazonaws.com/user
+        name: Docker Push
+
+  dev-deploy:
+    needs: docker
+    runs-on: self-hosted
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kiranpanchavati9/roboshop-helm-v1
+      - name: Get kubectl config
+        run: aws eks update-kubeconfig --name dev-eks
+      - name: Helm deploy app
+        run: helm upgrade -i user . -f dev-project-values/user.yaml
+
+  qa-deploy:
+    needs: dev-deploy
+    runs-on: self-hosted
+    environment: qa
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kiranpanchavati9/roboshop-helm-v1
+      - name: Get kubectl config
+        run: echo aws eks update-kubeconfig --name qa
+      - name: Helm deploy app
+        run: echo helm upgrade -i user . -f qa-project-values/user.yaml
+
+
+  uat-deploy:
+    needs: qa-deploy
+    runs-on: self-hosted
+    environment: uat
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kiranpanchavati9/roboshop-helm-v1
+      - name: Get kubectl config
+        run: echo aws eks update-kubeconfig --name uat
+      - name: Helm deploy app
+        run: echo helm upgrade -i user . -f uat-project-values/user.yaml
+
+  prod-deploy:
+    needs: uat-deploy
+    runs-on: self-hosted
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kiranpanchavati9/roboshop-helm-v1
+      - name: Get kubectl config
+        run: echo aws eks update-kubeconfig --name prod
+      - name: Helm deploy app
+        run: echo helm upgrade -i user . -f prod-project-values/user.yaml
