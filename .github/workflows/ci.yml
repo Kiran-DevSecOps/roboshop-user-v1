@@ -77,4 +77,3 @@ jobs:
         run: echo aws eks update-kubeconfig --name prod
       - name: Helm deploy app
         run: echo helm upgrade -i user . -f prod-project-values/user.yaml
-        run: echo helm upgrade -i user . -f prod-project-values/user.yaml
